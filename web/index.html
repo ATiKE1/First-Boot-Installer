@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>First Boot Installer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            vscodebg: '#1e1e1e',
+            vscodepanel: '#252526',
+            vscodetext: '#d4d4d4',
+            vscodeblue: '#007acc',
+            vscodeborder: '#333333',
+            vscodered: '#f14c4c',
+            vscodesuccess: '#4ec9b0',
+            vscodesecondary: '#2c2c32',
+            vscodearg: '#ce9178',
+            vscodeselect: '#37373d',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background: #1e1e1e !important; color: #d4d4d4; }
+    .vscode-card { background: #252526; border: 1px solid #333; border-radius: 10px; }
+    .vscode-btn { background: #007acc; color: #fff; border-radius: 6px; transition: background 0.2s; }
+    .vscode-btn:hover { background: #005a9e; }
+    .vscode-badge { background: #2c2c32; color: #d4d4d4; border-radius: 6px; padding: 2px 10px; font-size: 12px; }
+    .vscode-badge.installing { background: #007acc; color: #fff; }
+    .vscode-badge.completed { background: #4ec9b0; color: #1e1e1e; }
+    .vscode-badge.failed { background: #f14c4c; color: #fff; }
+    .vscode-input { background: #1e1e1e; color: #d4d4d4; border: 1px solid #333; border-radius: 6px; }
+    .vscode-input:focus { outline: 2px solid #007acc; }
+    .vscode-arg { color: #ce9178; font-size: 12px; }
+    .vscode-border { border-color: #333 !important; }
+    .vscode-shadow { box-shadow: 0 2px 8px #0006; }
+    
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      min-width: 280px;
+      max-width: 350px;
+      background: #23272e;
+      color: #d4d4d4;
+      border-radius: 8px;
+      box-shadow: 0 8px 32px #000a, 0 1.5px 0 #007acc inset;
+      padding: 18px 24px 18px 20px;
+      z-index: 1000;
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.25s, transform 0.25s;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      border-left: 4px solid #007acc;
+      font-size: 15px;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .toast.success { border-left-color: #4ec9b0; }
+    .toast.error { border-left-color: #f14c4c; }
+    .toast .toast-title { font-weight: 600; margin-bottom: 2px; }
+    .toast .toast-close { background: none; border: none; color: #888; font-size: 18px; margin-left: auto; cursor: pointer; transition: color 0.2s; }
+    .toast .toast-close:hover { color: #fff; }
+  </style>
+</head>
+<body class="dark">
+  <main class="container mx-auto py-8 px-4">
+    <div class="flex flex-col items-center mb-8">
+      <h1 class="text-3xl font-bold mb-2">First Boot Installer</h1>
+      <p class="text-gray-500 text-center max-w-2xl">
+        tool for automating software and game installation on Windows. It manages programs via a JSON file, downloads installers from URLs, and supports silent installation, including games via SteamCMD.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 ">
+      <div class="lg:col-span-1">
+        <div class="vscode-card vscode-shadow">
+          <div class="p-6 border-b border-[#333]">
+            <h2 class="text-xl font-semibold">Add application</h2>
+          </div>
+          <div class="p-6 space-y-4">
+            <div class="space-y-2">
+              <label for="appName" class="block text-sm font-medium">Application name</label>
+              <input
+                id="appName"
+                type="text"
+                placeholder="Chrome, Notepad++, 7-Zip..."
+                class="w-full px-3 py-2 border rounded-md text-sm vscode-input"
+              >
+            </div>
+
+            <div class="space-y-2">
+              <label for="downloadUrl" class="block text-sm font-medium">Primary download URL</label>
+              <input
+                id="downloadUrl"
+                type="text"
+                placeholder="https://example.com/installer.exe"
+                class="w-full px-3 py-2 border rounded-md text-sm vscode-input"
+              >
+            </div>
+
+            <div class="space-y-2">
+              <label for="installArgs" class="block text-sm font-medium">Install arguments (optional)</label>
+              <input
+                id="installArgs"
+                type="text"
+                placeholder="/S /quiet /norestart"
+                class="w-full px-3 py-2 border rounded-md text-sm vscode-input"
+              >
+            </div>
+          </div>
+          <div class="p-6 border-t border-[#333]">
+            <button id="addAppBtn" class="w-full bg-primary text-white py-2 px-4 rounded-md hover:bg-primary/90 flex items-center justify-center">
+              <i class="fas fa-plus-circle mr-2"></i>
+              Append application
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <button
+            id="installAllBtn"
+            class="w-full h-16 text-lg bg-primary text-white py-2 px-4 rounded-md hover:bg-primary/90 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled
+          >
+            <i class="fas fa-download mr-2"></i>
+            Install all
+          </button>
+        </div>
+
+        <div id="emptyAlert" class="mt-6 bg-secondary p-4 rounded-md">
+          <p class="text-secondary-foreground">Before, add the applications using the form above.</p>
+        </div>
+      </div>
+
+      <div class="lg:col-span-2">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold">Applications</h2>
+          <button id="resetStatusesBtn" class="vscode-btn px-4 py-2">Reset Statuses</button>
+        </div>
+        <div class="vscode-card vscode-shadow">
+          <div class="p-6 border-b border-[#333] flex justify-between items-center">
+            <h2 class="text-xl font-semibold">Count (<span id="appCount">0</span>)</h2>
+            <span id="dragHint" class="hidden text-xs bg-[#37373d] text-[#d4d4d4] px-2.5 py-0.5 rounded-full">
+              Drag to change priority
+            </span>
+          </div>
+          <div class="p-6">
+            <div id="applicationsList" class="space-y-3">
+              <div id="emptyList" class="text-center py-8 text-gray-500">
+                <p>Applications list is empty</p>
+                <p class="text-sm mt-1">Add applications using the form on the left</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="text/javascript" src="/eel.js"></script>
+  <script src="js/script.js"></script>
+</body>
+</html>
